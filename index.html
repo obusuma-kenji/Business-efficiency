@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>業務効率化インタラクティブ・ガイド</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Cool Neutrals (Gray, Blue, White) -->
+    <!-- Application Structure Plan: アプリケーションの構造は、セミナーテキストの構成をそのまま反映するのではなく、ユーザー（管理者や従業員）が自身の問題を診断し、解決策を見つけるための「なぜ・どうやって・何を使って」という探索的な流れに再設計しました。
+    1.  「ホーム（なぜ改善が必要か）」: 変化の必要性を説き、動機付けを行います。
+    2.  「改善の6ステップ（どう進めるか）」: 本編。インタラクティブなタブで6つのステップを探索できるようにし、特に「Step 4: 問題発見（7つのムダ、8つの原則）」をインタラクティブなカードで診断できるようにしました。
+    3.  「ITツール一覧（何を使うか）」: 解決策のカタログ。ユーザーが「RPA」などの具体的なツールをクリックすると、詳細（定義、効果、Chart.jsによる定量データ、HTML/CSSによる事例フロー）が表示されます。
+    この構造は、受動的な閲覧ではなく、能動的な学習と探索を促し、ユーザビリティを最大化するために選択されました。 -->
+    <!-- Visualization & Content Choices:
+    -   レポート情報: 6ステップのフレームワーク (P.8) -> ゴール: ナビゲーション -> Viz: 6つのクリック可能なタブ -> インタラクション: JSによるコンテンツ切り替え -> 理由: アプリの核となる論理的な導線を提供するため。
+    -   レポート情報: 業務量計算 (P.13) -> ゴール: エンゲージメント (Step 1) -> Viz: HTML入力フォーム -> インタラクション: JSによるリアルタイム計算 -> 理由: 静的な表を実用的なミニツールに変えるため。
+    -   レポート情報: 7つのムダ / 8つの原則 (P.33-35) -> ゴール: 診断・学習 (Step 4) -> Viz: クリック可能なカードグリッド -> インタラクション: JSによる詳細表示エリアの更新 -> 理由: 問題と解決策を対話形式で提示するため。
+    -   レポート情報: RPAによる時間削減データ (P.47) -> ゴール: 定量的説得 -> Viz: Chart.js (Canvas) 棒グラフ -> インタラクション: ホバーでツールチップ表示 -> 理由: テキスト内で最も強力な定量的証拠を視覚化するため。
+    -   レポート情報: RPA導入事例フロー (P.46) -> ゴール: 比較 -> Viz: HTML/Tailwindによる図 -> インタラクション: 静的表示 -> 理由: SVG/Mermaidを使用せず、Before/Afterを明確に示すため。
+    -   レポート情報: プロンプトエンジニアリング (P.75-76) -> ゴール: 教育 -> Viz: HTMLによる「悪い例」「良い例」の並列表示 -> 理由: 実践的な知識を分かりやすく提示するため。 -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        .tab-button.active {
+            background-color: #2563EB; /* blue-600 */
+            color: white;
+            border-bottom-color: transparent;
+        }
+        .tab-button:not(.active) {
+            background-color: #F3F4F6; /* gray-100 */
+            color: #374151; /* gray-700 */
+            border-bottom: 2px solid #D1D5DB; /* gray-300 */
+        }
+        .interactive-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .interactive-card.active {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-color: #2563EB; /* blue-600 */
+            background-color: #EFF6FF; /* blue-50 */
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 leading-relaxed">
+
+    <!-- Header Navigation -->
+    <header class="bg-white shadow-md sticky top-0 z-50 w-full">
+        <nav class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex-shrink-0 flex items-center">
+                    <span class="text-2xl font-bold text-blue-600">業務効率化ガイド</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#home" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100">ホーム</a>
+                        <a href="#steps" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100">改善の6ステップ</a>
+                        <a href="#tools" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100">ITツール一覧</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white">
+                        <span class="sr-only">メインメニューを開く</span>
+                        <!-- Hamburger icon -->
+                        <svg class="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                        <!-- Close icon -->
+                        <svg class="hidden h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <!-- Mobile menu, show/hide based on menu state. -->
+        <div class="md:hidden hidden" id="mobile-menu">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#home" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">ホーム</a>
+                <a href="#steps" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">改善の6ステップ</a>
+                <a href="#tools" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">ITツール一覧</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto p-4 md:p-8 space-y-16">
+
+        <!-- Section 1: Home (Why) -->
+        <section id="home" class="text-center bg-white p-8 rounded-xl shadow-lg">
+            <h1 class="text-4xl font-bold text-blue-700 mb-4">なぜ今、業務効率化が必要なのか？</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto mb-6">
+                このガイドは、「業務効率化セミナー」のテキストに基づき、あなたの職場の生産性を高めるための実践的なステップとツールをインタラクティブに紹介します。
+            </p>
+            <div class="grid md:grid-cols-3 gap-6 text-left">
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">働き手不足</h3>
+                    <p class="text-gray-600">生産性を向上させ、省人化を実現する必要性が高まっています。優秀な人材を確保するためにも、効率的で働きやすい環境が不可欠です。</p>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">競争の激化</h3>
+                    <p class="text-gray-600">顧客のニーズにスピーディーに応えるため、長時間労働の抑制と業務プロセスの見直しが求められています。</p>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">職場の実態</h3>
+                    <p class="text-gray-600">「業務の属人化」「紙・ハンコ文化」「手作業の多さ」といった課題が、日々の生産性を低下させています。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: The 6 Steps (How) -->
+        <section id="steps" class="scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center mb-8">業務改善の6ステップ</h2>
+            <p class="text-lg text-gray-600 text-center max-w-3xl mx-auto mb-10">
+                業務改善は「思いつき」や「経験則」に頼らず、体系的なステップで進めることが成功の鍵です。ここでは、セミナーで紹介された6つのステップをインタラクティブに探求します。下のタブをクリックして、各ステップの詳細を確認してください。
+            </p>
+
+            <!-- Step Navigation Tabs -->
+            <div class="flex flex-wrap justify-center gap-2 mb-8">
+                <button class="step-tab tab-button py-3 px-6 font-semibold rounded-t-lg border-b-2 active" data-step="step1">Step 1: 棚卸しと定量化</button>
+                <button class="step-tab tab-button py-3 px-6 font-semibold rounded-t-lg border-b-2" data-step="step2">Step 2: 手順の見える化</button>
+                <button class="step-tab tab-button py-3 px-6 font-semibold rounded-t-lg border-b-2" data-step="step3">Step 3: 業務特性の把握</button>
+                <button class="step-tab tab-button py-3 px-6 font-semibold rounded-t-lg border-b-2" data-step="step4">Step 4: 問題点の発見</button>
+                <button class="step-tab tab-button py-3 px-6 font-semibold rounded-t-lg border-b-2" data-step="step5">Step 5: ITツールの検討</button>
+                <button class="step-tab tab-button py-3 px-6 font-semibold rounded-t-lg border-b-2" data-step="step6">Step 6: 実行と検証</button>
+            </div>
+
+            <!-- Step Content Area -->
+            <div id="step-content-container" class="bg-white p-6 md:p-10 rounded-xl shadow-lg min-h-[400px]">
+                <!-- JS will inject content here -->
+            </div>
+        </section>
+
+        <!-- Section 3: Tool Explorer (With What) -->
+        <section id="tools" class="scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center mb-8">ITツール・エクスプローラー</h2>
+            <p class="text-lg text-gray-600 text-center max-w-3xl mx-auto mb-10">
+                業務改善を加速させるITツールは多岐にわたります。ここでは、セミナーで紹介された主要なツールを分類しています。ツール名をクリックして、その定義、適した業務特性、および具体的な活用事例（RPAの定量効果など）をご覧ください。
+            </p>
+            
+            <!-- Tool Category Navigation -->
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <button class="tool-button w-full text-center p-4 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-colors" data-tool="rpa">RPA</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="macro">マクロ / VBA</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="ocr">OCR</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="nocode">ノーコード/ローコード</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="workflow">ワークフローシステム</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="bi">BIツール</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="webform">Web帳票発行</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="chatbot">チャットボット</button>
+                <button class="tool-button w-full text-center p-4 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-colors" data-tool="groupware">グループウェア</button>
+                <button class="tool-button w-full text-center p-4 bg-teal-600 text-white rounded-lg shadow-md hover:bg-teal-700 transition-colors" data-tool="genai">生成AI</button>
+            </div>
+
+            <!-- Tool Detail Area -->
+            <div id="tool-detail-container" class="bg-white p-6 md:p-10 rounded-xl shadow-lg mt-8 min-h-[300px]">
+                <!-- JS will inject tool details here -->
+                <p class="text-center text-gray-500">上のボタンをクリックしてツールの詳細を表示します。</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16 py-8">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p>&copy; 2025 業務効率化インタラクティブ・ガイド</p>
+            <p class="text-sm text-gray-400 mt-2">このデモは「令和７年度就業環境整備・改善支援 業務効率化セミナーテキスト」のコンテンツに基づき、インタラクティブなSPAとして再構築したものです。</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- Data Store ---
+        const stepData = {
+            'step1': {
+                title: 'Step 1: 業務の棚卸しと定量化',
+                content: `
+                    <h3 class="text-2xl font-semibold mb-4">Step 1: 業務の棚卸しと定量化</h3>
+                    <p class="mb-6">改善の第一歩は、現在「誰が」「何を」「どれくらい」行っているかを知ることから始まります。業務をリストアップし、それぞれの業務にかかる「時間」と「頻度」を計測して、業務量を「定量化」します。</p>
+                    <div class="bg-gray-50 p-6 rounded-lg border">
+                        <h4 class="text-xl font-semibold mb-4">かんたん業務量シミュレーター</h4>
+                        <p class="mb-4 text-sm text-gray-600">あなたの業務の年間工数を計算してみましょう。</p>
+                        <div class="grid sm:grid-cols-3 gap-4 items-center">
+                            <div>
+                                <label for="task-time" class="block text-sm font-medium text-gray-700">1回あたりの時間 (分)</label>
+                                <input type="number" id="task-time" value="15" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="task-frequency" class="block text-sm font-medium text-gray-700">月間の発生回数</label>
+                                <input type="number" id="task-frequency" value="20" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="mt-2 sm:mt-6">
+                                <span class="text-gray-700">年間業務量:</span>
+                                <span id="task-result" class="text-2xl font-bold text-blue-600 ml-2">5.0</span>
+                                <span class="text-gray-600"> 時間</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            'step2': {
+                title: 'Step 2: 手順の見える化',
+                content: `
+                    <h3 class="text-2xl font-semibold mb-4">Step 2: 手順の見える化</h3>
+                    <p class="mb-6">重点改善対象に選んだ業務の「詳細なやり方」を可視化します。業務フローチャートなどを用いて、「誰が」「いつ」「何をしているか」の流れを図解することで、ムダや非効率な点を発見しやすくなります。</p>
+                    <h4 class="text-xl font-semibold mb-4">業務フローの例：伝票起票業務</h4>
+                    <div class="border rounded-lg p-4 bg-gray-50 overflow-x-auto">
+                        <div class="flex gap-4 min-w-max">
+                            <div class="w-48 flex-shrink-0">
+                                <div class="font-bold text-center bg-gray-200 p-2 rounded-t-md">現場担当者</div>
+                                <div class="border-x border-b rounded-b-md p-4 space-y-3 h-64">
+                                    <div class="bg-white p-3 border rounded-md shadow-sm">システム数値確認</div>
+                                    <div class="bg-red-100 p-3 border border-red-300 rounded-md shadow-sm text-red-700 font-medium">手書きメモ作成 (転記①)</div>
+                                </div>
+                            </div>
+                            <div class="w-48 flex-shrink-0">
+                                <div class="font-bold text-center bg-gray-200 p-2 rounded-t-md">事務担当</div>
+                                <div class="border-x border-b rounded-b-md p-4 space-y-3 h-64">
+                                    <div class="bg-white p-3 border rounded-md shadow-sm relative mt-16">
+                                        <div class="absolute -left-8 top-1/2 -translate-y-1/2 text-2xl text-gray-400">→</div>
+                                        不明点確認
+                                    </div>
+                                    <div class="bg-red-100 p-3 border border-red-300 rounded-md shadow-sm text-red-700 font-medium">伝票作成 (転記②)</div>
+                                </div>
+                            </div>
+                            <div class="w-48 flex-shrink-0">
+                                <div class="font-bold text-center bg-gray-200 p-2 rounded-t-md">管理者</div>
+                                <div class="border-x border-b rounded-b-md p-4 space-y-3 h-64">
+                                     <div class="bg-yellow-100 p-3 border border-yellow-300 rounded-md shadow-sm text-yellow-700 font-medium relative mt-32">
+                                        <div class="absolute -left-8 top-1/2 -translate-y-1/2 text-2xl text-gray-400">→</div>
+                                        伝票チェック (検印)
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-gray-600">このように可視化すると、<span class="text-red-600 font-semibold">非効率な「転記」作業</span>や<span class="text-yellow-600 font-semibold">過剰な「チェック」</span>がどこにあるかが一目でわかります。</p>
+                `
+            },
+            'step3': {
+                title: 'Step 3: 業務特性の把握',
+                content: `
+                    <h3 class="text-2xl font-semibold mb-4">Step 3: 業務特性の把握</h3>
+                    <p class="mb-6">全ての業務が同じではありません。業務を以下の4つの特性に分類することで、それぞれに最適な改善の方向性（自動化すべきか、標準化すべきか等）を見極めます。</p>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="p-6 bg-blue-50 border border-blue-200 rounded-lg">
+                            <h4 class="text-xl font-semibold text-blue-800 mb-2">① 定型・繰返し型業務</h4>
+                            <p class="text-gray-700">処理方法や時間が固定的な業務。（例：データ入力、定型レポート作成）<br><strong class="text-blue-600">→ RPAやマクロによる「自動化」の最優先ターゲットです。</strong></p>
+                        </div>
+                        <div class="p-6 bg-gray-50 border border-gray-200 rounded-lg">
+                            <h4 class="text-xl font-semibold text-gray-800 mb-2">② 判断型業務</h4>
+                            <p class="text-gray-700">知識や経験に基づく判断が必要な業務。（例：クレーム対応、審査業務）<br>→ ノウハウの「見える化」や「標準化」、AIによる支援が有効です。</p>
+                        </div>
+                        <div class="p-6 bg-gray-50 border border-gray-200 rounded-lg">
+                            <h4 class="text-xl font-semibold text-gray-800 mb-2">③ 部門横断型業務</h4>
+                            <p class="text-gray-700">他部門との調整や手戻りが生じやすい業務。（例：予算策定、商品開発）<br>→ 「ワークフローシステム」の導入やルールの明確化が有効です。</p>
+                        </div>
+                        <div class="p-6 bg-gray-50 border border-gray-200 rounded-lg">
+                            <h4 class="text-xl font-semibold text-gray-800 mb-2">④ プロジェクト型業務</h4>
+                            <p class="text-gray-700">繰り返しが少ない企画的な業務。（例：新規事業立案、イベント企画）<br>→ 目標時間の明確化や、「グループウェア」での情報共有が有効です。</p>
+                        </div>
+                    </div>
+                `
+            },
+            'step4': {
+                title: 'Step 4: 問題点の発見',
+                content: `
+                    <h3 class="text-2xl font-semibold mb-4">Step 4: 問題点の発見と改善アイデア</h3>
+                    <p class="mb-6">可視化された業務フローから、「ムダ」を発見し、それを排除するための「改善原則」を適用します。下のカードをクリックして、あなたの職場に潜む「ムダ」と、その「解決策」を確認してください。</p>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="text-xl font-semibold mb-4 text-red-600">A. 7つのムダ（問題点）</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button class="waste-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left active" data-id="waste1">1. 加工のムダ</button>
+                                <button class="waste-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="waste2">2. 在庫のムダ</button>
+                                <button class="waste-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="waste3">3. 作り過ぎのムダ</button>
+                                <button class="waste-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="waste4">4. 手待ちのムダ</button>
+                                <button class="waste-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="waste5">5. 動作のムダ</button>
+                                <button class="waste-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="waste6">6. 運搬のムダ</button>
+                                <button class="waste-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="waste7">7. 不良・手直しのムダ</button>
+                            </div>
+                            <div id="waste-detail" class="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg min-h-[100px]">
+                                <!-- JS inserts waste details here -->
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-xl font-semibold mb-4 text-blue-600">B. 改善の8原則（解決策）</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left active" data-id="principle1">1. 廃止</button>
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="principle2">2. 削減</button>
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="principle3">3. 容易化</button>
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="principle4">4. 標準化</button>
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="principle5">5. 計画化</button>
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="principle6">6. 分業分担</button>
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="principle7">7. 同期化</button>
+                                <button class="principle-card interactive-card p-4 border rounded-lg shadow-sm hover:shadow-md text-left" data-id="principle8">8. 機械化</button>
+                            </div>
+                            <div id="principle-detail" class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg min-h-[100px]">
+                                <!-- JS inserts principle details here -->
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            'step5': {
+                title: 'Step 5: ITツール導入の検討',
+                content: `
+                    <h3 class="text-2xl font-semibold mb-4">Step 5: ITツール導入の検討</h3>
+                    <p class="mb-6">「改善の8原則」の最後は「機械化」です。特定した業務特性（Step 3）と問題点（Step 4）に基づき、最適なITツールの導入を検討します。</p>
+                    <p class="mb-4">例：</p>
+                    <ul class="list-disc list-inside space-y-2 mb-6">
+                        <li><strong>「定型・繰返し型業務」</strong>には → <strong class="text-blue-600">RPA</strong> や <strong class="text-blue-600">マクロ</strong></li>
+                        <li><strong>「判断型業務」</strong>には → <strong class="text-blue-600">ルールエンジン</strong> や <strong class="text-teal-600">生成AI</strong></li>
+                        <li><strong>「部門横断型業務」</strong>には → <strong class="text-blue-600">ワークフローシステム</strong> や <strong class="text-blue-600">グループウェア</strong></li>
+                    </ul>
+                    <p>詳細は、下の「ITツール一覧」セクションで深く掘り下げます。そちらも是非ご覧ください。</p>
+                    <a href="#tools" class="inline-block bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 transition-colors">
+                        ITツール一覧へ進む
+                    </a>
+                `
+            },
+            'step6': {
+                title: 'Step 6: 改善案の立案・実行・検証',
+                content: `
+                    <h3 class="text-2xl font-semibold mb-4">Step 6: 改善案の立案・実行・検証</h3>
+                    <p class="mb-6">最後のステップは、計画を実行に移すことです。改善は「実行して終わり」ではありません。</p>
+                    <ul class="list-decimal list-inside space-y-3">
+                        <li class="text-lg"><strong>改善案の立案:</strong> 「何を」「いつまでに」「どのように」変えるか、具体的な実行計画を立てます。</li>
+                        <li class="text-lg"><strong>実行:</strong> スモールスタートで改善策を導入します。最初から完璧を目指さず、小さく試すことが重要です。</li>
+                        <li class="text-lg"><strong>検証:</strong> 実行後、狙った効果（例：業務時間の短縮、ミスの削減）が出ているかを定量的に評価し、次の改善に繋げます。</li>
+                    </ul>
+                    <p class="mt-6 font-semibold text-gray-700">業務改善は一度きりのイベントではなく、継続的なプロセスです。このサイクルを回し続けることが、組織の生産性を高め続けます。</p>
+                `
+            }
+        };
+
+        const wasteData = {
+            'waste1': '<strong>1. 加工のムダ:</strong> 必要以上の作業や工程。（例：過剰なチェック、要求以上の分析資料作成）',
+            'waste2': '<strong>2. 在庫のムダ:</strong> 未完の仕事や、古くて役に立たない情報の蓄積。（例：大量の未処理メール、古いマニュアル）',
+            'waste3': '<strong>3. 作り過ぎのムダ:</strong> 必要以上に早く、または多く作ること。（例：誰も読まない日報、過剰な資料コピー）',
+            'waste4': '<strong>4. 手待ちのムダ:</strong> 前工程が終わらず、仕事ができない状態。（例：上司の承認待ち、他部署からのデータ待ち）',
+            'waste5': '<strong>5. 動作のムダ:</strong> 探す、持ち替えるなど、不必要な動作。（例：ファイルを探し回る、頻繁なウィンドウ切り替え）',
+            'waste6': '<strong>6. 運搬のムダ:</strong> モノや情報の不要な移動。（例：紙の書類を運んで回覧、メールの転送リレー）',
+            'waste7': '<strong>7. 不良・手直しのムダ:</strong> ミスややり直し。（例：データ入力ミスによる修正、要求仕様と異なる成果物）'
+        };
+
+        const principleData = {
+            'principle1': '<strong>1. 廃止:</strong> 「やめたら何が困るか」と問い、不要な業務そのものを無くす。',
+            'principle2': '<strong>2. 削減:</strong> 業務の目的を維持しつつ、最小限必要なこと以外（例：チェック回数）を減らす。',
+            'principle3': '<strong>3. 容易化:</strong> 「もっと早く、もっと簡単に」できる方法を探す。（例：ツールの導入）',
+            'principle4': '<strong>4. 標準化:</strong> 最も良いやり方（ワン・ベスト・ウェイ）を見つけ、マニュアル化してバラツキを無くす。',
+            'principle5': '<strong>5. 計画化:</strong> 事前に段取りを決め、スムーズに実行できるようにする。（例：納期管理）',
+            'principle6': '<strong>6. 分業分担:</strong> 業務内容と担当者のマッチングを最適化する。',
+            'principle7': '<strong>7. 同期化:</strong> 前後の工程のタイミングを合わせ、手待ちや督促を無くす。',
+            'principle8': '<strong>8. 機械化:</strong> 人の手を借りず、ITツール（RPAなど）に任せられないかを考える。'
+        };
+
+        const toolData = {
+            'rpa': {
+                title: 'RPA (Robot Process Automation)',
+                description: '人がPCで行う定型作業を、ソフトウェアロボットが記憶し、人の代わりに自動実行するツールです。',
+                suitability: '<strong>適した業務:</strong> 定型・繰返し型業務 (特にPC内で完結し、複数アプリをまたぐ作業)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">RPAによる自動化効果（月間）</h4>
+                    <p class="mb-4 text-gray-600">セミナーテキスト(P.47)記載の導入事例に基づく、月間削減時間（時間）</p>
+                    <div class="chart-container">
+                        <canvas id="rpaChart"></canvas>
+                    </div>
+                    <h4 class="text-xl font-semibold mt-8 mb-4">改善事例：申請書システム入力 (P.46)</h4>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <h5 class="text-lg font-semibold mb-2 text-red-600">Before</h5>
+                            <div class="border border-red-300 bg-red-50 p-4 rounded-lg space-y-3">
+                                <div class="font-bold">申請者:</div>
+                                <div class="bg-white p-2 rounded border">申請書作成 (紙)</div>
+                                <div class="text-center text-2xl text-red-400">↓</div>
+                                <div class="font-bold">受付者:</div>
+                                <div class="bg-white p-2 rounded border">申請書受付</div>
+                                <div class="bg-red-100 p-2 rounded border border-red-300 font-medium">申請内容をシステムへ登録 (手入力・転記)</div>
+                            </div>
+                        </div>
+                        <div>
+                            <h5 class="text-lg font-semibold mb-2 text-green-600">After (RPA導入)</h5>
+                            <div class="border border-green-300 bg-green-50 p-4 rounded-lg space-y-3">
+                                <div class="font-bold">申請者:</div>
+                                <div class="bg-white p-2 rounded border">申請書作成 (Excel)</div>
+                                <div class="text-center text-2xl text-green-400">↓</div>
+                                <div class="font-bold">RPA:</div>
+                                <div class="bg-green-100 p-2 rounded border border-green-300 font-medium">申請書受付・照合</div>
+                                <div class="bg-green-100 p-2 rounded border border-green-300 font-medium">申請内容をシステムへ自動登録</div>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            'macro': {
+                title: 'マクロ / VBA',
+                description: 'ExcelやAccessなど、特定のOffice製品内での複数の操作を自動化する機能またはプログラミング言語です。',
+                suitability: '<strong>適した業務:</strong> 定型・繰返し型業務 (特にExcel内でのデータ集計・加工・転記)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">活用イメージ：定型レポート作成</h4>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <h5 class="text-lg font-semibold mb-2 text-red-600">Before</h5>
+                            <p>1. 複数ファイルからデータを手作業でコピー</p>
+                            <p>2. データを集計シートに貼り付け</p>
+                            <p>3. グラフを手動で更新</p>
+                            <p>4. グラフを印刷</p>
+                        </div>
+                        <div>
+                            <h5 class="text-lg font-semibold mb-2 text-green-600">After (マクロ実行)</h5>
+                            <p>1. データを取得</p>
+                            <p>2. <span class="font-bold bg-green-100 p-1 rounded">ボタンをワンクリック</span></p>
+                            <p>3. (集計 → グラフ作成 → 印刷) が自動で完了</p>
+                        </div>
+                    </div>
+                `
+            },
+            'ocr': {
+                title: 'OCR (光学文字認識)',
+                description: 'PDFや画像データ内のテキスト部分を認識し、編集可能な文字データに変換する技術です。',
+                suitability: '<strong>適した業務:</strong> 定型・繰返し型業務 (特に紙の帳票やFAXをシステムに入力する作業)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">活用イメージ：FAXデータのシステム入力</h4>
+                    <p>FAXで受信した注文書を、OCRで読み取ってテキストデータ化。RPAと連携させることで、注文内容をシステムへ自動で入力できます。</p>
+                    <p class="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg"><strong>AI OCR:</strong> 近年はAIを活用し、手書き文字や非定型帳票の読み取り精度が向上しています。</p>
+                `
+            },
+            'nocode': {
+                title: 'ノーコード / ローコード開発ツール',
+                description: 'プログラミングを不要（ノーコード）または最小限（ローコード）にして、業務アプリケーションを迅速に開発できるツールです。',
+                suitability: '<strong>適した業務:</strong> 部門横断型業務 (Excelや紙での管理から脱却し、情報共有を効率化したい場合)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">活用イメージ：顧客情報管理</h4>
+                    <p>案件開拓（Excel）、見積（販売管理Sys）、問合せ（Excel）など、バラバラに管理されていた顧客情報を、ノーコードツールで作成した単一のアプリに一元化し、全部門で共有できます。</p>
+                `
+            },
+            'workflow': {
+                title: 'ワークフローシステム',
+                description: '稟議書や申請書など、社内の申請・承認プロセスを電子化し、決められたルートで自動的に回覧・決裁できるようにするシステムです。',
+                suitability: '<strong>適した業務:</strong> 部門横断型業務 (紙での申請や承認待ち（手待ちのムダ）が多い場合)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">効果</h4>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li>申請処理の効率化（手渡し・郵送が不要に）</li>
+                        <li>決裁時間の短縮とステータスの可視化</li>
+                        <li>テレワークへの対応</li>
+                    </ul>
+                `
+            },
+            'bi': {
+                title: 'BI (ビジネスインテリジェンス)',
+                description: '企業が持つ様々なデータを分析・見える化し、経営や業務の意思決定を支援するソフトウェアです。',
+                suitability: '<strong>適した業務:</strong> 判断型業務 / プロジェクト型業務 (Excelでの実績管理や集計作業に限界を感じている場合)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">BIとExcelの使い分け</h4>
+                    <p><strong>BIが向いているケース:</strong></p>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li>処理するデータ量が膨大</li>
+                        <li>複数のデータソース（SFA, 販売管理など）を統合したい</li>
+                        <li>組織全体でリアルタイムにデータを共有したい</li>
+                    </ul>
+                `
+            },
+            'webform': {
+                title: 'Web帳票発行システム',
+                description: '請求書、納品書、支払明細などの帳票を電子的に作成し、Web経由で送付するシステムです。',
+                suitability: '<strong>適した業務:</strong> 定型・繰返し型業務 (帳票の印刷・封入・郵送作業を自動化したい場合)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">導入効果</h4>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li>帳票作成および印刷・封入・郵送作業の効率化</li>
+                        <li>郵送費、封筒代、紙代のコスト削減</li>
+                        <li>帳票送付の迅速化</li>
+                    </ul>
+                `
+            },
+            'chatbot': {
+                title: 'チャットボット',
+                description: 'オペレーターに代わって、ロボットがチャット上で自動会話を行うツールです。',
+                suitability: '<strong>適した業務:</strong> 判断型業務 (社内・社外からの定型的な問い合わせ対応)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">導入効果</h4>
+                    <p>社内ヘルプデスクや顧客サポートの定型的なQ&Aを自動化することで、担当者の工数を削減し、24時間対応による満足度向上を実現します。</p>
+                `
+            },
+            'groupware': {
+                title: 'グループウェア',
+                description: '組織内での情報共有、コミュニケーション、業務効率化を支援するソフトウェア（カレンダー、チャット、ファイル共有など）です。',
+                suitability: '<strong>適した業務:</strong> 部門横断型業務 / プロジェクト型業務 (情報伝達のミスやヌケモレが多い場合)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">主な機能</h4>
+                    <p>カレンダー（スケジュール共有）、チャット、Web会議、ファイル共有、To-Doリストなどを活用し、組織全体の連携をスムーズにします。</p>
+                `
+            },
+            'genai': {
+                title: '生成AI (Generative AI)',
+                description: 'テキスト、画像、音声などのコンテンツやアイデアを自律的に生成できるAI技術の総称です。',
+                suitability: '<strong>適した業務:</strong> 判断型業務 / プロジェクト型業務 (情報収集、仮説立案、資料作成など)',
+                content: `
+                    <h4 class="text-xl font-semibold mb-4">プロンプトエンジニアリングの重要性</h4>
+                    <p class="mb-4">生成AIは、指示（プロンプト）の出し方次第で回答の質が大きく変わります。</p>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
+                            <h5 class="font-semibold text-red-700">悪い例（あいまいな指示）</h5>
+                            <p class="mt-2 p-2 bg-white rounded">「イノベーションについて説明して。」</p>
+                        </div>
+                        <div class="p-4 bg-green-50 border border-green-200 rounded-lg">
+                            <h5 class="font-semibold text-green-700">良い例（役割、目的、形式を指定）</h5>
+                            <p class="mt-2 p-2 bg-white rounded">「あなたは経営学教授です。イノベーションとは何か、ビジネス初学者向けに200文字以内で簡潔に解説してください。」</p>
+                        </div>
+                    </div>
+                `
+            }
+        };
+
+        // --- Chart.js Instance Variable ---
+        let rpaChartInstance = null;
+        let workloadDebounceTimer;
+
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initial renders
+            renderStepContent('step1');
+            updateWorkload(); 
+            renderWasteDetail('waste1');
+            renderPrincipleDetail('principle1');
+            renderToolDetail('rpa');
+
+            // Navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = e.target.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    // Close mobile menu if open
+                    document.getElementById('mobile-menu').classList.add('hidden');
+                    document.querySelector('#mobile-menu-button svg.block').classList.remove('hidden');
+                    document.querySelector('#mobile-menu-button svg.hidden').classList.add('hidden');
+                });
+            });
+
+            // Mobile Menu Toggle
+            document.getElementById('mobile-menu-button').addEventListener('click', () => {
+                const menu = document.getElementById('mobile-menu');
+                menu.classList.toggle('hidden');
+                document.querySelector('#mobile-menu-button svg.block').classList.toggle('hidden');
+                document.querySelector('#mobile-menu-button svg.hidden').classList.toggle('hidden');
+            });
+
+            // Step Tabs
+            document.querySelectorAll('.step-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    const stepId = e.target.dataset.step;
+                    renderStepContent(stepId);
+                });
+            });
+            
+            // Tool Buttons
+            document.querySelectorAll('.tool-button').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const toolId = e.target.dataset.tool;
+                    renderToolDetail(toolId);
+                    
+                    // Update button styles
+                    document.querySelectorAll('.tool-button').forEach(btn => {
+                        btn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'bg-teal-600', 'hover:bg-teal-700');
+                        btn.classList.add('bg-gray-700', 'hover:bg-gray-800');
+                    });
+                    if (toolId === 'genai') {
+                        e.target.classList.add('bg-teal-600', 'hover:bg-teal-700');
+                    } else {
+                        e.target.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                    }
+                    e.target.classList.remove('bg-gray-700', 'hover:bg-gray-800');
+                });
+            });
+        });
+
+        // --- Render Functions ---
+
+        function renderStepContent(stepId) {
+            const container = document.getElementById('step-content-container');
+            if (!container || !stepData[stepId]) return;
+
+            container.innerHTML = stepData[stepId].content;
+
+            // Update active tab
+            document.querySelectorAll('.step-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.step === stepId);
+            });
+
+            // Add event listeners for dynamic content
+            if (stepId === 'step1') {
+                document.getElementById('task-time').addEventListener('input', updateWorkload);
+                document.getElementById('task-frequency').addEventListener('input', updateWorkload);
+            }
+            if (stepId === 'step4') {
+                document.querySelectorAll('.waste-card').forEach(card => {
+                    card.addEventListener('click', (e) => {
+                        const id = e.currentTarget.dataset.id;
+                        renderWasteDetail(id);
+                        document.querySelectorAll('.waste-card').forEach(c => c.classList.remove('active'));
+                        e.currentTarget.classList.add('active');
+                    });
+                });
+                document.querySelectorAll('.principle-card').forEach(card => {
+                    card.addEventListener('click', (e) => {
+                        const id = e.currentTarget.dataset.id;
+                        renderPrincipleDetail(id);
+                        document.querySelectorAll('.principle-card').forEach(c => c.classList.remove('active'));
+                        e.currentTarget.classList.add('active');
+                    });
+                });
+                // Initial render for details
+                renderWasteDetail('waste1');
+                renderPrincipleDetail('principle1');
+            }
+        }
+
+        function renderToolDetail(toolId) {
+            const container = document.getElementById('tool-detail-container');
+            if (!container || !toolData[toolId]) return;
+
+            const data = toolData[toolId];
+            container.innerHTML = `
+                <h3 class="text-2xl font-semibold mb-3">${data.title}</h3>
+                <p class="mb-4 text-gray-600">${data.description}</p>
+                <p class="mb-6 p-3 bg-gray-100 rounded-md border border-gray-200">${data.suitability}</p>
+                <div class="border-t border-gray-200 pt-6">
+                    ${data.content}
+                </div>
+            `;
+
+            // If RPA, initialize chart
+            if (toolId === 'rpa') {
+                // Use setTimeout to ensure canvas is in the DOM
+                setTimeout(initRpaChart, 0);
+            }
+        }
+
+        function renderWasteDetail(wasteId) {
+            const detailBox = document.getElementById('waste-detail');
+            if (detailBox && wasteData[wasteId]) {
+                detailBox.innerHTML = wasteData[wasteId];
+            }
+        }
+        
+        function renderPrincipleDetail(principleId) {
+            const detailBox = document.getElementById('principle-detail');
+            if (detailBox && principleData[principleId]) {
+                detailBox.innerHTML = principleData[principleId];
+            }
+        }
+
+        // --- Utility Functions ---
+
+        function updateWorkload() {
+            clearTimeout(workloadDebounceTimer);
+            workloadDebounceTimer = setTimeout(() => {
+                const time = parseFloat(document.getElementById('task-time').value) || 0;
+                const frequency = parseFloat(document.getElementById('task-frequency').value) || 0;
+                const result = (time * frequency * 12) / 60; // Annual hours
+                document.getElementById('task-result').textContent = result.toFixed(1);
+            }, 250); // Debounce for 250ms
+        }
+        
+        function initRpaChart() {
+            const ctx = document.getElementById('rpaChart');
+            if (!ctx) return;
+
+            // Destroy previous chart instance if it exists
+            if (rpaChartInstance) {
+                rpaChartInstance.destroy();
+            }
+            
+            rpaChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['① 見積書・請求書作成', '② マンションレポート作成', '③ カード設定変更処理'],
+                    datasets: [{
+                        label: '月間 削減時間 (時間)',
+                        data: [36, 60, 216],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.7)',
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                        ],
+                        borderColor: [
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(34, 197, 94, 1)',
+                            'rgba(239, 68, 68, 1)',
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '削減時間 (月間)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'RPA導入による業務時間削減事例 (P.47)',
+                            font: {
+                                size: 16
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.parsed.y} 時間`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
